@@ -168,7 +168,7 @@ public class TimeSlot implements Comparable<TimeSlot> {
     public int getMinutesOfOverlappingWith(TimeSlot o) {
         if(o == null) throw new NullPointerException("TimeSlot non può essere null");
         if(this.start.compareTo(o.getStop()) >= 0 || this.stop.compareTo(o.getStart()) <= 0) return -1;
-        long diff = Math.abs(
+        long diff = (
             Math.min(this.getStop().getTimeInMillis(), o.getStop().getTimeInMillis()) -
             Math.max(this.getStart().getTimeInMillis(), o.getStart().getTimeInMillis())
         ) / 1000 / 60;
