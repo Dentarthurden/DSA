@@ -49,13 +49,13 @@ public class BinaryHeapMinPriorityQueue {
      * - il figlio sinistro si trova in posizione 2*i + 1
      * - il figlio destro si trova in posizione 2*i + 2
      */
-    private ArrayList<PriorityQueueElement> heap;
+    private final ArrayList<PriorityQueueElement> heap;
 
     /**
      * Crea una coda con priorità minima vuota.
      */
     public BinaryHeapMinPriorityQueue() {
-        this.heap = new ArrayList<PriorityQueueElement>();
+        this.heap = new ArrayList<>();
     }
 
     /**

@@ -1,7 +1,6 @@
 package it.unicam.cs.asdl.esheap;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
 
 /**
@@ -21,13 +20,13 @@ public class MaxHeap<E extends Comparable<E>> {
     /*
      * ArrayList usata come rappresentazione indicizzata dell'albero quasi completo. La radice ha indice 0, diversamente dalle slide teoriche con indice 1.
      */
-    private ArrayList<E> heap;
+    private final ArrayList<E> heap;
 
     /**
      * Costruisce uno heap vuoto.
      */
     public MaxHeap() {
-        this.heap = new ArrayList<E>();
+        this.heap = new ArrayList<>();
     }
 
     /**
