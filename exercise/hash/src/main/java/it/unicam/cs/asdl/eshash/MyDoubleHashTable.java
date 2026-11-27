@@ -132,7 +132,6 @@ public class MyDoubleHashTable {
      */
     public boolean delete(Object element) {
         if(element == null) throw new NullPointerException("Elemento null");
-        boolean removed = false;
         for(int i = 0; i < this.capacity(); i++){
             Object cell = this.table[this.hash(element, i)];
             if(cell == null) return false;
