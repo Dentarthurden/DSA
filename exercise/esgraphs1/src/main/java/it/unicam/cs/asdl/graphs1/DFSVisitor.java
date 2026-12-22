@@ -48,9 +48,19 @@ public class DFSVisitor<L> {
      * @throws NullPointerException se {@code g} è null
      */
     public void DFSVisit(Graph<L> g) {
-        // TODO DFS 1: inizializzare tutti i nodi, azzerare time e
-        // richiamare recDFS per ogni radice ancora bianca della foresta.
-        // La DFS esplora tutte le componenti, non soltanto quella di un nodo.
+        if(g == null) throw new NullPointerException("Grafo null");
+        this.time = 0;
+        for(GraphNode<L> node : g.getNodes()){
+            node.setColor(GraphNode.COLOR_WHITE);
+            node.setPrevious(null);
+            node.setEnteringTime(-1);
+            node.setExitingTime(-1);
+        }
+        for(GraphNode<L> node : g.getNodes()){
+            if(node.getColor() == GraphNode.COLOR_WHITE){
+                this.recDFS(g, node);
+            }
+        }
     }
 
     /**
@@ -59,7 +69,7 @@ public class DFSVisitor<L> {
      * <p>Quando si scopre {@code u}: colorarlo grigio, incrementare il
      * tempo e assegnare {@code enteringTime}. Visitare ricorsivamente solo
      * gli adiacenti bianchi, dopo averne impostato {@code previous = u}.
-     * Dopo il ritorno di tutte le chiamate: colorare {@code u} di nero,
+      * Dopo il ritorno di tutte le chiamate: colorare {@code u} di nero,
      * incrementare il tempo, assegnare {@code exitingTime} e richiamare
      * {@link #visitNode(GraphNode)}. Non chiamare il callback alla scoperta.</p>
      *
@@ -71,11 +81,21 @@ public class DFSVisitor<L> {
      * @param u nodo bianco di partenza, appartenente al grafo
      */
     protected void recDFS(Graph<L> g, GraphNode<L> u) {
-        // TODO DFS 2: ricorsione in profondità.
         // 1. Scoperta di u: grigio, time++, enteringTime.
         // 2. Per ogni adiacente bianco: precedente = u; visita ricorsiva.
         // 3. Completamento di u: nero, time++, exitingTime e visitNode(u).
         // Attenzione ai cappi, ai cicli e alle istanze equivalenti di GraphNode.
+        u.setColor(GraphNode.COLOR_GREY);
+        u.setEnteringTime(++this.time);
+        for(GraphNode<L> node : g.getAdjacentNodesOf(u)){
+            if(node.getColor() == GraphNode.COLOR_WHITE){
+                node.setPrevious(u);
+                this.recDFS(g, node);
+            }
+        }
+        u.setColor(GraphNode.COLOR_BLACK);
+        u.setExitingTime(++this.time);
+        this.visitNode(u);
     }
 
     /**

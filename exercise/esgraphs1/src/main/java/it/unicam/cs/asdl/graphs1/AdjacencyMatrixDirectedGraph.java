@@ -1,9 +1,6 @@
 package it.unicam.cs.asdl.graphs1;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 /**
  * Grafo <b>orientato</b> con matrice di adiacenza.
@@ -87,9 +84,17 @@ public class AdjacencyMatrixDirectedGraph<L> extends Graph<L> {
      */
     @Override
     public boolean addNode(GraphNode<L> node) {
-        // TODO: seguire il contratto e le invarianti della Javadoc.
-        // I metodi ancora incompleti possono far fallire i test di questa parte.
-        return false;
+        if (node == null) throw new NullPointerException("Nodo null");
+        if (this.containsNode(node)) return false;
+        this.nodes.add(node);
+        for(List<GraphEdge<L>> cols : this.matrix){
+            cols.add(null);
+        }
+        this.matrix.add(new ArrayList<>());
+        for(int i = 0; i < this.nodeCount(); i++){
+            this.matrix.get(this.nodeCount() - 1).add(null);
+        }
+        return true;
     }
 
     /**
@@ -99,9 +104,21 @@ public class AdjacencyMatrixDirectedGraph<L> extends Graph<L> {
      */
     @Override
     public boolean removeNode(GraphNode<L> node) {
-        // TODO: seguire il contratto e le invarianti della Javadoc.
-        // I metodi ancora incompleti possono far fallire i test di questa parte.
-        return false;
+        if(node == null) throw new NullPointerException("Nodo null");
+        if(!this.containsNode(node)) return false;
+        int nodeIndex = this.requireIndex(node);
+        for(GraphEdge<L> edge : this.getEdgesOf(node)){
+            this.removeEdge(edge);
+        }
+        for(GraphEdge<L> edge : this.getIngoingEdgesOf(node)){
+            this.removeEdge(edge);
+        }
+        for(List<?> cols : this.matrix){
+            cols.remove(nodeIndex);
+        }
+        this.matrix.remove(nodeIndex);
+        this.nodes.remove(nodeIndex);
+        return true;
     }
 
     /**
@@ -118,8 +135,10 @@ public class AdjacencyMatrixDirectedGraph<L> extends Graph<L> {
      */
     @Override
     public GraphNode<L> getNodeOf(L label) {
-        // TODO: seguire il contratto e le invarianti della Javadoc.
-        // I metodi ancora incompleti possono far fallire i test di questa parte.
+        if(label == null) throw new NullPointerException("Label null");
+        for(GraphNode<L> node : this.nodes){
+            if(node.getLabel().equals(label)) return node;
+        }
         return null;
     }
 
@@ -128,9 +147,7 @@ public class AdjacencyMatrixDirectedGraph<L> extends Graph<L> {
      */
     @Override
     public int getNodeIndexOf(L label) {
-        // TODO: seguire il contratto e le invarianti della Javadoc.
-        // I metodi ancora incompleti possono far fallire i test di questa parte.
-        return -1;
+        return this.requireIndex(this.getNodeOf(label));
     }
 
     /**
@@ -157,9 +174,14 @@ public class AdjacencyMatrixDirectedGraph<L> extends Graph<L> {
      */
     @Override
     public Set<GraphNode<L>> getAdjacentNodesOf(GraphNode<L> node) {
-        // TODO: seguire il contratto e le invarianti della Javadoc.
-        // I metodi ancora incompleti possono far fallire i test di questa parte.
-        return null;
+        int nodeIndex = this.requireIndex(node);
+        Set<GraphNode<L>> res = new HashSet<>();
+        for(GraphEdge<L> edge : this.matrix.get(nodeIndex)){
+            if(edge != null){
+                res.add(edge.getNode2());
+            }
+        }
+        return res;
     }
 
     /**
@@ -167,9 +189,14 @@ public class AdjacencyMatrixDirectedGraph<L> extends Graph<L> {
      */
     @Override
     public Set<GraphNode<L>> getPredecessorNodesOf(GraphNode<L> node) {
-        // TODO: seguire il contratto e le invarianti della Javadoc.
-        // I metodi ancora incompleti possono far fallire i test di questa parte.
-        return null;
+        int nodeIndex = this.requireIndex(node);
+        Set<GraphNode<L>> res = new HashSet<>();
+        for(List<GraphEdge<L>> col : this.matrix){
+            if(col.get(nodeIndex) != null){
+                res.add(col.get(nodeIndex).getNode1());
+            }
+        }
+        return res;
     }
 
     /**
@@ -179,9 +206,19 @@ public class AdjacencyMatrixDirectedGraph<L> extends Graph<L> {
      */
     @Override
     public boolean addEdge(GraphEdge<L> edge) {
-        // TODO: seguire il contratto e le invarianti della Javadoc.
-        // I metodi ancora incompleti possono far fallire i test di questa parte.
-        return false;
+        if(edge == null) throw new NullPointerException("Arco null");
+        if(!this.validEdge(edge)) throw new IllegalArgumentException("Arco non valido");
+        if(this.containsEdge(edge)) return false;
+        int i = this.requireIndex(edge.getNode1());
+        int j = this.requireIndex(edge.getNode2());
+        GraphEdge<L> correctEdge = new GraphEdge<>(this.getNodeAtIndex(i), this.getNodeAtIndex(j), edge.isDirected(), edge.getWeight());
+        this.matrix.get(i).set(j, correctEdge);
+        this.edges++;
+        return true;
+    }
+
+    private boolean validEdge(GraphEdge<L> edge) {
+        return this.containsNode(edge.getNode1()) && this.containsNode(edge.getNode2()) && edge.isDirected();
     }
 
     /**
@@ -189,9 +226,12 @@ public class AdjacencyMatrixDirectedGraph<L> extends Graph<L> {
      */
     @Override
     public boolean removeEdge(GraphEdge<L> edge) {
-        // TODO: seguire il contratto e le invarianti della Javadoc.
-        // I metodi ancora incompleti possono far fallire i test di questa parte.
-        return false;
+        if(!this.containsEdge(edge)) return false;
+        int i = this.requireIndex(edge.getNode1());
+        int j = this.requireIndex(edge.getNode2());
+        this.matrix.get(i).set(j, null);
+        this.edges--;
+        return true;
     }
 
     /**
@@ -199,9 +239,11 @@ public class AdjacencyMatrixDirectedGraph<L> extends Graph<L> {
      */
     @Override
     public boolean containsEdge(GraphEdge<L> edge) {
-        // TODO: seguire il contratto e le invarianti della Javadoc.
-        // I metodi ancora incompleti possono far fallire i test di questa parte.
-        return false;
+        if(edge == null) throw new NullPointerException("Arco null");
+        if(!this.validEdge(edge)) throw new IllegalArgumentException("Arco non valido");
+        int i = this.requireIndex(edge.getNode1());
+        int j = this.requireIndex(edge.getNode2());
+        return this.matrix.get(i).get(j) != null;
     }
 
     /**
@@ -209,9 +251,13 @@ public class AdjacencyMatrixDirectedGraph<L> extends Graph<L> {
      */
     @Override
     public Set<GraphEdge<L>> getEdges() {
-        // TODO: seguire il contratto e le invarianti della Javadoc.
-        // I metodi ancora incompleti possono far fallire i test di questa parte.
-        return null;
+        Set<GraphEdge<L>> res = new HashSet<>();
+        for(List<GraphEdge<L>> col : this.matrix){
+            for(GraphEdge<L> edge : col){
+                if(edge != null) res.add(edge);
+            }
+        }
+        return res;
     }
 
     /**
@@ -219,9 +265,12 @@ public class AdjacencyMatrixDirectedGraph<L> extends Graph<L> {
      */
     @Override
     public Set<GraphEdge<L>> getEdgesOf(GraphNode<L> node) {
-        // TODO: seguire il contratto e le invarianti della Javadoc.
-        // I metodi ancora incompleti possono far fallire i test di questa parte.
-        return null;
+        int nodeIndex = this.requireIndex(node);
+        Set<GraphEdge<L>> res = new HashSet<>();
+        for(GraphEdge<L> edge : this.matrix.get(nodeIndex)){
+            if(edge != null) res.add(edge);
+        }
+        return res;
     }
 
     /**
@@ -229,8 +278,11 @@ public class AdjacencyMatrixDirectedGraph<L> extends Graph<L> {
      */
     @Override
     public Set<GraphEdge<L>> getIngoingEdgesOf(GraphNode<L> node) {
-        // TODO: seguire il contratto e le invarianti della Javadoc.
-        // I metodi ancora incompleti possono far fallire i test di questa parte.
-        return null;
+        int nodeIndex = this.requireIndex(node);
+        Set<GraphEdge<L>> res = new HashSet<>();
+        for(List<GraphEdge<L>> col : this.matrix){
+            if(col.get(nodeIndex) != null) res.add(col.get(nodeIndex));
+        }
+        return res;
     }
 }

@@ -4,6 +4,7 @@
 package it.unicam.cs.asdl.graphs1;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
@@ -46,6 +47,8 @@ public class MapAdjacentListUndirectedGraph<L> extends Graph<L> {
      * abbia archi uscenti è associato con un insieme vuoto.
      */
     private final Map<GraphNode<L>, Set<GraphEdge<L>>> adjacentLists;
+    private int nodeCount;
+    private int edgeCount;
 
     /**
      * Crea un grafo vuoto.
@@ -58,19 +61,19 @@ public class MapAdjacentListUndirectedGraph<L> extends Graph<L> {
     /** Numero di nodi: coincide con il numero delle chiavi nella mappa. */
     @Override
     public int nodeCount() {
-        // TODO implementare
-        return -1;
+        return this.nodeCount;
     }
 
     /** Numero di archi distinti: un arco non orientato va contato una sola volta, anche se compare in due insiemi. */
     @Override
     public int edgeCount() {
-        // TODO implementare
-        return -1;
+        return this.edgeCount;
     }
 
     @Override
     public void clear() {
+        this.nodeCount = 0;
+        this.edgeCount = 0;
         this.adjacentLists.clear();
     }
 
@@ -83,15 +86,17 @@ public class MapAdjacentListUndirectedGraph<L> extends Graph<L> {
     /** Restituire una copia difensiva: modificare il risultato non deve eliminare chiavi dalla mappa. */
     @Override
     public Set<GraphNode<L>> getNodes() {
-        // TODO implementare
-        return null;
+        return new HashSet<>(this.adjacentLists.keySet());
     }
 
     /** Un nodo isolato va inserito con insieme di archi inizialmente vuoto. */
     @Override
     public boolean addNode(GraphNode<L> node) {
-        // TODO implementare
-        return false;
+        if(node == null) throw new NullPointerException("Nodo nullo");
+        if(this.containsNode(node)) return false;
+        this.adjacentLists.put(node, new HashSet<>());
+        this.nodeCount++;
+        return true;
     }
 
     @Override
@@ -106,14 +111,17 @@ public class MapAdjacentListUndirectedGraph<L> extends Graph<L> {
     /** Confrontare nodi tramite equals/hashCode, non tramite identità con ==. */
     @Override
     public boolean containsNode(GraphNode<L> node) {
-        // TODO implementare
-        return false;
+        if(node == null) throw new NullPointerException("Nodo null");
+        return this.adjacentLists.containsKey(node);
     }
 
     /** Cercare una etichetta e restituire il nodo memorizzato; non crearne uno nuovo. */
     @Override
     public GraphNode<L> getNodeOf(L label) {
-        // TODO implementare
+        if(label == null) throw new NullPointerException("Label null");
+        for(GraphNode<L> node : this.getNodes()){
+            if(node.getLabel().equals(label)) return node;
+        }
         return null;
     }
 
@@ -135,8 +143,17 @@ public class MapAdjacentListUndirectedGraph<L> extends Graph<L> {
     /** Gli archi sono non orientati: per ogni arco individuare l’altro estremo; un cappio rende il nodo adiacente a sé. */
     @Override
     public Set<GraphNode<L>> getAdjacentNodesOf(GraphNode<L> node) {
-        // TODO implementare
-        return null;
+        if(node == null) throw new NullPointerException("Nodo null");
+        if(!this.containsNode(node)) throw new IllegalArgumentException("Nodo non valido");
+        Set<GraphNode<L>> res = new HashSet<>();
+        for(GraphEdge<L> edge : this.adjacentLists.get(node)){
+            if(edge.getNode1().equals(node)){
+                res.add(edge.getNode2());
+            }else{
+                res.add(edge.getNode1());
+            }
+        }
+        return res;
     }
 
     /** Operazione non applicabile a un grafo non orientato. */
@@ -149,15 +166,27 @@ public class MapAdjacentListUndirectedGraph<L> extends Graph<L> {
     /** Unire gli insiemi dei bucket evitando il doppio conteggio degli archi. */
     @Override
     public Set<GraphEdge<L>> getEdges() {
-        // TODO implementare
-        return null;
+        Set<GraphEdge<L>> res = new HashSet<>();
+        for(Map.Entry<GraphNode<L>, Set<GraphEdge<L>>> entry : this.adjacentLists.entrySet()){
+            res.addAll(entry.getValue());
+        }
+        return res;
     }
 
     /** Controllare orientamento ed estremi prima di inserire lo stesso arco in entrambi i bucket. */
     @Override
     public boolean addEdge(GraphEdge<L> edge) {
-        // TODO implementare
-        return false;
+        if(edge == null) throw new NullPointerException("Arco null");
+        if(!this.containsNode(edge.getNode1()) || !this.containsNode(edge.getNode2()) || edge.isDirected())
+            throw new IllegalArgumentException("Arco non valido");
+        //i test creano nuove istanze di GraphNode<L> quando creano l'arco
+        //bisogna quindi preservare i puntatori corretti, che non sono quelli contenuti in edge
+        GraphNode<L> first = this.getNodeOf(edge.getNode1().getLabel());
+        GraphNode<L> second = this.getNodeOf(edge.getNode2().getLabel());
+        GraphEdge<L> correctEdge = new GraphEdge<>(first, second, edge.isDirected(), edge.getWeight());
+        boolean res = this.adjacentLists.get(edge.getNode1()).add(correctEdge) | this.adjacentLists.get(edge.getNode2()).add(correctEdge);
+        if(res) this.edgeCount++;
+        return res;
     }
 
     @Override
@@ -169,15 +198,21 @@ public class MapAdjacentListUndirectedGraph<L> extends Graph<L> {
     /** L’uguaglianza degli archi non dipende dal peso e ignora l’ordine degli estremi. */
     @Override
     public boolean containsEdge(GraphEdge<L> edge) {
-        // TODO implementare
+        if(edge == null) throw new NullPointerException("Arco nullo");
+        if(!this.containsNode(edge.getNode1()) || !this.containsNode(edge.getNode2()))
+            throw new IllegalArgumentException("Arco non valido");
+        for(GraphEdge<L> ed : this.getEdgesOf(edge.getNode1())){
+            if(ed.equals(edge)) return true;
+        }
         return false;
     }
 
     /** Restituire una copia difensiva degli archi incidenti. */
     @Override
     public Set<GraphEdge<L>> getEdgesOf(GraphNode<L> node) {
-        // TODO implementare
-        return null;
+        if(node == null) throw new NullPointerException("Nodo null");
+        if(!this.containsNode(node)) throw new IllegalArgumentException("Nodo non valido");
+        return new HashSet<>(this.adjacentLists.get(node));
     }
 
     @Override
@@ -185,5 +220,4 @@ public class MapAdjacentListUndirectedGraph<L> extends Graph<L> {
         throw new UnsupportedOperationException(
                 "Archi entranti non significativi in un grafo non orientato");
     }
-
 }

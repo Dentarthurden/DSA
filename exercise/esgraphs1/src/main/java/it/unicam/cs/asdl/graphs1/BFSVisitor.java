@@ -1,5 +1,8 @@
 package it.unicam.cs.asdl.graphs1;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
+
 /**
  * Visita in ampiezza (BFS, Breadth-First Search) di un {@link Graph}.
  *
@@ -53,7 +56,6 @@ public class BFSVisitor<L> {
      * @throws IllegalArgumentException se la sorgente non appartiene al grafo
      */
     public void BFSVisit(Graph<L> g, GraphNode<L> source) {
-        // TODO BFS: implementare la visita in ampiezza con una coda FIFO.
         // 1. Validare grafo e sorgente, recuperando il nodo canonico nel grafo.
         // 2. Inizializzare colori, distanze intere e predecessori di tutti i nodi.
         // 3. Scoprire la sorgente (grigio, distanza 0), quindi accodarla.
@@ -61,6 +63,33 @@ public class BFSVisitor<L> {
         // 5. Alla fine dell'elaborazione: colore nero e visitNode(nodo).
         // Non ordinare arbitrariamente i vicini: i test non impongono
         // un particolare ordine tra nodi dello stesso livello.
+        if(g == null) throw new NullPointerException("Grafo null");
+        if(source == null) throw new NullPointerException("Nodo null");
+        if(!g.containsNode(source)) throw new IllegalArgumentException("Nodo non valido");
+        for(GraphNode<L> node : g.getNodes()){
+            node.setColor(GraphNode.COLOR_WHITE);
+            node.setIntegerDistance(-1);
+            node.setPrevious(null);
+        }
+        Deque<GraphNode<L>> queue = new ArrayDeque<>();
+        GraphNode<L> sourceNode = g.getNodeOf(source.getLabel());
+        sourceNode.setIntegerDistance(0);
+        queue.addLast(sourceNode);
+        int dist = 0;
+        while(!queue.isEmpty()){
+            GraphNode<L> node = queue.removeFirst();
+            for(GraphNode<L> neighbor : g.getAdjacentNodesOf(node)){
+                if(neighbor.getColor() == GraphNode.COLOR_WHITE){
+                    neighbor.setColor(GraphNode.COLOR_GREY);
+                    neighbor.setIntegerDistance(dist + 1);
+                    neighbor.setPrevious(node);
+                    queue.addLast(neighbor);
+                }
+            }
+            dist++;
+            node.setColor(GraphNode.COLOR_BLACK);
+            this.visitNode(node);
+        }
     }
 
     /**
